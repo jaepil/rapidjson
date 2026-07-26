@@ -148,7 +148,9 @@
 #ifdef RAPIDJSON_DOXYGEN_RUNNING
 #define RAPIDJSON_HAS_STDSTRING 1 // force generation of documentation
 #else
-#define RAPIDJSON_HAS_STDSTRING 0 // no std::string support by default
+// Enabled whenever the language standard provides std::string. Upstream defaults this to 0 as
+// a C++03-era concession; there is no reason to make callers opt in to it now.
+#define RAPIDJSON_HAS_STDSTRING (RAPIDJSON_CPLUSPLUS >= 201103L)
 #endif
 /*! \def RAPIDJSON_HAS_STDSTRING
     \ingroup RAPIDJSON_CONFIG
@@ -173,7 +175,8 @@
 #ifdef RAPIDJSON_DOXYGEN_RUNNING
 #define RAPIDJSON_HAS_STD_STRING_VIEW 1 // force generation of documentation
 #else
-#define RAPIDJSON_HAS_STD_STRING_VIEW 0 // no std::string support by default
+// Enabled whenever the language standard provides std::string_view. See the note above.
+#define RAPIDJSON_HAS_STD_STRING_VIEW (RAPIDJSON_CPLUSPLUS >= 201703L)
 #endif
 /*! \def RAPIDJSON_HAS_STD_STRING_VIEW
     \ingroup RAPIDJSON_CONFIG
@@ -358,12 +361,22 @@
 /*!
     \ingroup RAPIDJSON_CONFIG
 
-    This optimization uses the fact that current X86-64 architecture only implement lower 48-bit virtual address.
-    The higher 16-bit can be used for storing other data.
-    \c GenericValue uses this optimization to reduce its size form 24 bytes to 16 bytes in 64-bit architecture.
+    This optimization uses the fact that mainstream 64-bit architectures only implement lower
+    48-bit virtual addresses for user space. The higher 16-bit can be used for storing other data.
+    \c GenericValue uses this optimization to reduce its size from 24 bytes to 16 bytes in 64-bit
+    architecture, which roughly halves the cache footprint of large object/array trees.
+
+    Enabled by default on x86-64 and on AArch64.
+
+    AArch64 note: all current AArch64 ABIs of interest place user-space pointers below 2^48
+    (Apple Silicon uses a 47-bit user VA; Linux returns sub-48-bit addresses from mmap unless an
+    explicit hint above 2^48 is supplied). The one configuration that can violate this is a Linux
+    kernel built with CONFIG_ARM64_VA_BITS_52 where the process explicitly maps above 2^48. The
+    RAPIDJSON_ASSERT in RAPIDJSON_SETPOINTER below catches such a pointer in debug builds; define
+    RAPIDJSON_48BITPOINTER_OPTIMIZATION=0 to opt out on those targets.
 */
 #ifndef RAPIDJSON_48BITPOINTER_OPTIMIZATION
-#if defined(__amd64__) || defined(__amd64) || defined(__x86_64__) || defined(__x86_64) || defined(_M_X64) || defined(_M_AMD64)
+#if defined(__amd64__) || defined(__amd64) || defined(__x86_64__) || defined(__x86_64) || defined(_M_X64) || defined(_M_AMD64) || defined(__aarch64__) || defined(_M_ARM64)
 #define RAPIDJSON_48BITPOINTER_OPTIMIZATION 1
 #else
 #define RAPIDJSON_48BITPOINTER_OPTIMIZATION 0
@@ -374,7 +387,7 @@
 #if RAPIDJSON_64BIT != 1
 #error RAPIDJSON_48BITPOINTER_OPTIMIZATION can only be set to 1 when RAPIDJSON_64BIT=1
 #endif
-#define RAPIDJSON_SETPOINTER(type, p, x) (p = reinterpret_cast<type *>((reinterpret_cast<uintptr_t>(p) & static_cast<uintptr_t>(RAPIDJSON_UINT64_C2(0xFFFF0000, 0x00000000))) | reinterpret_cast<uintptr_t>(reinterpret_cast<const void*>(x))))
+#define RAPIDJSON_SETPOINTER(type, p, x) (RAPIDJSON_ASSERT((reinterpret_cast<uintptr_t>(reinterpret_cast<const void*>(x)) & static_cast<uintptr_t>(RAPIDJSON_UINT64_C2(0xFFFF0000, 0x00000000))) == 0), p = reinterpret_cast<type *>((reinterpret_cast<uintptr_t>(p) & static_cast<uintptr_t>(RAPIDJSON_UINT64_C2(0xFFFF0000, 0x00000000))) | reinterpret_cast<uintptr_t>(reinterpret_cast<const void*>(x))))
 #define RAPIDJSON_GETPOINTER(type, p) (reinterpret_cast<type *>(reinterpret_cast<uintptr_t>(p) & static_cast<uintptr_t>(RAPIDJSON_UINT64_C2(0x0000FFFF, 0xFFFFFFFF))))
 #else
 #define RAPIDJSON_SETPOINTER(type, p, x) (p = (x))
