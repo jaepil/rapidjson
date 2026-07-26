@@ -7,6 +7,7 @@ endif()
 set(EXAMPLES
     capitalize
     condense
+    dbrow
     filterkey
     filterkeydom
     jsonx

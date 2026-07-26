@@ -2130,6 +2130,9 @@ public:
 private:
     template <typename, typename> friend class GenericValue;
     template <typename, typename, typename> friend class GenericDocument;
+    // Builds nested column values directly on its own parse stack, so it needs the same raw
+    // object/array setters GenericDocument uses. See shapeddocument.h.
+    template <typename, typename, typename> friend class GenericShapedDocument;
 
     enum {
         kBoolFlag       = 0x0008,

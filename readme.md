@@ -156,6 +156,9 @@ More [examples](https://github.com/Tencent/rapidjson/tree/master/example) are av
 * Schema
   * [schemavalidator](https://github.com/Tencent/rapidjson/blob/master/example/schemavalidator/schemavalidator.cpp) : A command line tool to validate a JSON with a JSON schema.
 
+* Shaped rows
+  * [dbrow](example/dbrow/dbrow.cpp): Representing database rows with a shared column layout, so column names are stored once per table instead of once per row. See [Shaped Rows](doc/shapedrow.md).
+
 * Advanced
   * [prettyauto](https://github.com/Tencent/rapidjson/blob/master/example/prettyauto/prettyauto.cpp): A modified version of [pretty](https://github.com/Tencent/rapidjson/blob/master/example/pretty/pretty.cpp) to automatically handle JSON with any UTF encodings.
   * [parsebyparts](https://github.com/Tencent/rapidjson/blob/master/example/parsebyparts/parsebyparts.cpp): Implements an `AsyncDocumentParser` which can parse JSON in parts, using C++11 thread.

@@ -22,6 +22,8 @@ set(UNITTEST_SOURCES
     readertest.cpp
     regextest.cpp
 	schematest.cpp
+    shapeddocumenttest.cpp
+    shapedvaluetest.cpp
 	simdtest.cpp
     strfunctest.cpp
     stringbuffertest.cpp
@@ -79,6 +81,7 @@ add_dependencies(tests unittest)
 add_test(NAME unittest
     COMMAND ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/unittest
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
+
 
 if(NOT MSVC AND VALGRIND_FOUND)
     # Not running SIMD.* unit test cases for Valgrind
