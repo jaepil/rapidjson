@@ -282,12 +282,18 @@ private:
             names_[i].length = len;
             offset += len;
 
+            // Duplicate column names are permitted: a slot, not a name, is a
+            // column's identity, and SQL lets a result carry two columns with
+            // the same display name (SELECT count(a), count(b) names both
+            // "count"). Every name keeps its own slot; linear probing inserts
+            // the later one further along, so IndexOf, which stops at the
+            // first match in probe order, answers with the FIRST occurrence.
+            // Capacity is at least twice the column count, so the probe always
+            // finds a free slot.
             const uint32_t h = Hash(name, len);
             SizeType probe = h & mask_;
-            while (slots_[probe].index != kNotFound) {
-                RAPIDJSON_ASSERT(!(slots_[probe].hash == h && Equals(slots_[probe].index, name, len))); // duplicate column
+            while (slots_[probe].index != kNotFound)
                 probe = (probe + 1) & mask_;
-            }
             slots_[probe].hash = h;
             slots_[probe].index = i;
         }
